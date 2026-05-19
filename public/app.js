@@ -412,8 +412,8 @@ function viewComplaint(id) {
     <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value">${complaint.status}</div></div>
     <div class="detail-row"><div class="detail-label">Filed Date</div><div class="detail-value">${new Date(complaint.createdAt).toLocaleString()}</div></div>
     ${analysis.priority ? `
-      <div style="margin-top: 24px; padding-top: 24px; border-top: 2px solid var(--border);">
-        <h3 style="margin-bottom: 16px; color: var(--dark);">AI Analysis</h3>
+      <div class="detail-ai-analysis">
+        <h3>AI Analysis</h3>
         <div class="detail-row"><div class="detail-label">Priority</div><div class="detail-value"><span class="priority-badge ${analysis.priority.toLowerCase()}">${analysis.priority}</span></div></div>
         <div class="detail-row"><div class="detail-label">Recommended Department</div><div class="detail-value">${analysis.department || ''}</div></div>
         <div class="detail-row"><div class="detail-label">Summary</div><div class="detail-value">${analysis.summary || ''}</div></div>

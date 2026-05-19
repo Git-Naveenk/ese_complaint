@@ -278,13 +278,9 @@ app.post('/api/complaints', requireAuth, async (req, res, next) => {
       status: 'Pending',
     });
 
-    // Perform AI analysis asynchronously (don't wait)
-    analyzeComplaint(complaint)
-      .then(async (analysis) => {
-        complaint.aiAnalysis = analysis;
-        await complaint.save();
-      })
-      .catch((err) => console.error('AI analysis failed:', err));
+    const analysis = await analyzeComplaint(complaint);
+    complaint.aiAnalysis = analysis;
+    await complaint.save();
 
     return res.status(201).json({
       id: complaint._id,

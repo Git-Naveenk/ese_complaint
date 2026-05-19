@@ -1949,6 +1949,17 @@ tr:hover {
   color: var(--espresso);
 }
 
+.detail-ai-analysis {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 2px solid var(--border);
+}
+
+.detail-ai-analysis h3 {
+  margin: 0 0 16px;
+  color: var(--espresso);
+}
+
 .status-badge,
 .priority-badge {
   border: 1px solid rgba(255, 255, 255, 0.56);
