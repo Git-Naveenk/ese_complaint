@@ -8,9 +8,23 @@
   </head>
   <body>
     <output id="appLoader" class="app-loader hidden" aria-live="polite" aria-label="Loading">
+      <span class="loader-orb loader-orb-one" aria-hidden="true"></span>
+      <span class="loader-orb loader-orb-two" aria-hidden="true"></span>
       <div class="loader-card">
-        <div class="spinner" aria-hidden="true"></div>
-        <span>Loading...</span>
+        <div class="loader-mark" aria-hidden="true">
+          <div class="spinner"></div>
+          <div class="spinner-core"></div>
+        </div>
+        <div class="loader-copy">
+          <span class="loader-kicker">Please wait</span>
+          <strong>Loading your complaint workspace</strong>
+          <p>Fetching data, syncing updates, and preparing the dashboard.</p>
+          <div class="loader-dots" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
       </div>
     </output>
 

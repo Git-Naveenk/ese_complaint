@@ -30,6 +30,7 @@ let allComplaints = [];
 let selectedComplaint = null;
 let activeRequests = 0;
 let loaderTimer = null;
+let loaderMessage = 'Loading your complaint workspace';
 
 function readStoredUser() {
   try {
@@ -44,6 +45,17 @@ currentUser = readStoredUser();
 
 function showLoader() {
   activeRequests += 1;
+
+  const loaderText = appLoader?.querySelector('.loader-copy strong');
+  const loaderSubtext = appLoader?.querySelector('.loader-copy p');
+
+  if (loaderText) {
+    loaderText.textContent = loaderMessage;
+  }
+
+  if (loaderSubtext) {
+    loaderSubtext.textContent = 'Fetching data, syncing updates, and preparing the dashboard.';
+  }
 
   if (loaderTimer) {
     return;
@@ -68,6 +80,17 @@ function hideLoader() {
   }
 
   appLoader?.classList.add('hidden');
+}
+
+function withLoader(message, action) {
+  const previousMessage = loaderMessage;
+  loaderMessage = message;
+
+  return Promise.resolve()
+    .then(action)
+    .finally(() => {
+      loaderMessage = previousMessage;
+    });
 }
 
 function api(path, options = {}) {
@@ -142,10 +165,12 @@ async function login() {
   const status = document.getElementById('loginStatus');
 
   try {
-    const data = await api('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
+    const data = await withLoader('Signing you in', () =>
+      api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      })
+    );
 
     token = data.token;
     currentUser = data.user;
@@ -167,10 +192,12 @@ async function register() {
   const status = document.getElementById('registerStatus');
 
   try {
-    const data = await api('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ name, email, password }),
-    });
+    const data = await withLoader('Creating your account', () =>
+      api('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      })
+    );
 
     token = data.token;
     currentUser = data.user;
@@ -204,10 +231,12 @@ async function submitComplaint() {
   const status = document.getElementById('complaintStatus');
 
   try {
-    const data = await api('/api/complaints', {
-      method: 'POST',
-      body: JSON.stringify({ name, email, title, description, category, location }),
-    });
+    const data = await withLoader('Submitting your complaint', () =>
+      api('/api/complaints', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, title, description, category, location }),
+      })
+    );
 
     complaintForm.reset();
     status.textContent = 'Complaint submitted successfully!';
@@ -237,7 +266,7 @@ async function loadComplaints() {
     if (searchLocation?.value.trim()) params.append('location', searchLocation.value.trim());
 
     const url = params.toString() ? `/api/complaints?${params.toString()}` : '/api/complaints';
-    const data = await api(url);
+    const data = await withLoader('Fetching complaints', () => api(url));
     allComplaints = data.complaints || [];
     renderComplaints();
   } catch (error) {
@@ -315,10 +344,12 @@ async function updateComplaintStatus() {
 
   const newStatus = document.getElementById('newStatus').value;
   try {
-    await api(`/api/complaints/${selectedComplaint._id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ status: newStatus }),
-    });
+    await withLoader('Updating complaint status', () =>
+      api(`/api/complaints/${selectedComplaint._id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus }),
+      })
+    );
 
     selectedComplaint.status = newStatus;
     detailModal.classList.remove('active');
