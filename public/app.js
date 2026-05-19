@@ -1,0 +1,350 @@
+const authPage = document.getElementById('authPage');
+const dashboardPage = document.getElementById('dashboardPage');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const complaintForm = document.getElementById('complaintForm');
+const listSection = document.getElementById('listSection');
+const complaintSection = document.getElementById('complaintSection');
+const complaintsBody = document.getElementById('complaintsBody');
+const detailModal = document.getElementById('detailModal');
+const complaintDetail = document.getElementById('complaintDetail');
+const filterCategory = document.getElementById('filterCategory');
+const filterStatus = document.getElementById('filterStatus');
+const searchLocation = document.getElementById('searchLocation');
+const complaintBtn = document.getElementById('complaintBtn');
+const listBtn = document.getElementById('listBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const closeModal = document.getElementById('closeModal');
+const updateStatusBtn = document.getElementById('updateStatusBtn');
+const statusUpdateForm = document.getElementById('statusUpdateForm');
+const userName = document.getElementById('userName');
+const loginTabBtn = document.querySelector('.tab-btn[data-tab="login"]');
+const registerTabBtn = document.querySelector('.tab-btn[data-tab="register"]');
+const aiPreview = document.getElementById('aiPreview');
+const apiBaseUrl = globalThis.__API_BASE_URL__ || '';
+
+let token = localStorage.getItem('token') || '';
+let currentUser = null;
+let allComplaints = [];
+let selectedComplaint = null;
+
+function readStoredUser() {
+  try {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+currentUser = readStoredUser();
+
+function api(path, options = {}) {
+  const url = path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
+
+  return fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.message || 'Request failed');
+    }
+    return data;
+  });
+}
+
+function setAuthTab(tab) {
+  const isLogin = tab === 'login';
+
+  loginTabBtn?.classList.toggle('active', isLogin);
+  registerTabBtn?.classList.toggle('active', !isLogin);
+  loginForm?.classList.toggle('hidden', !isLogin);
+  registerForm?.classList.toggle('hidden', isLogin);
+}
+
+function showAuthPage() {
+  authPage?.classList.remove('hidden');
+  dashboardPage?.classList.add('hidden');
+  setAuthTab('login');
+}
+
+function showDashboard() {
+  authPage?.classList.add('hidden');
+  dashboardPage?.classList.remove('hidden');
+  userName.textContent = currentUser?.name || 'User';
+  complaintSection?.classList.remove('active');
+  complaintSection?.classList.add('hidden');
+  listSection?.classList.add('active');
+  listSection?.classList.remove('hidden');
+  const complaintName = document.getElementById('complaintName');
+  const complaintEmail = document.getElementById('complaintEmail');
+
+  if (complaintName && currentUser?.name) {
+    complaintName.value = currentUser.name;
+    complaintName.readOnly = true;
+  }
+
+  if (complaintEmail && currentUser?.email) {
+    complaintEmail.value = currentUser.email;
+    complaintEmail.readOnly = true;
+  }
+
+  loadComplaints();
+}
+
+function canEditComplaint(complaint) {
+  return currentUser?.role === 'admin' || complaint?.userId === currentUser?.id || complaint?.email === currentUser?.email;
+}
+
+async function login() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const status = document.getElementById('loginStatus');
+
+  try {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    status.textContent = 'Login successful!';
+    status.className = 'status success';
+    showDashboard();
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = 'status error';
+  }
+}
+
+async function register() {
+  const name = document.getElementById('registerName').value.trim();
+  const email = document.getElementById('registerEmail').value.trim();
+  const password = document.getElementById('registerPassword').value;
+  const status = document.getElementById('registerStatus');
+
+  try {
+    const data = await api('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    });
+
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    status.textContent = 'Registration successful!';
+    status.className = 'status success';
+    showDashboard();
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = 'status error';
+  }
+}
+
+function logout() {
+  token = '';
+  currentUser = null;
+  selectedComplaint = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  showAuthPage();
+}
+
+async function submitComplaint() {
+  const name = document.getElementById('complaintName').value.trim();
+  const email = document.getElementById('complaintEmail').value.trim();
+  const title = document.getElementById('complaintTitle').value.trim();
+  const description = document.getElementById('complaintDescription').value.trim();
+  const category = document.getElementById('complaintCategory').value;
+  const location = document.getElementById('complaintLocation').value.trim();
+  const status = document.getElementById('complaintStatus');
+
+  try {
+    const data = await api('/api/complaints', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, title, description, category, location }),
+    });
+
+    complaintForm.reset();
+    status.textContent = 'Complaint submitted successfully!';
+    status.className = 'status success';
+
+    const analysis = data.complaint?.aiAnalysis;
+    if (analysis?.priority) {
+      document.getElementById('aiPriority').textContent = analysis.priority;
+      document.getElementById('aiDepartment').textContent = analysis.department || '';
+      document.getElementById('aiSummary').textContent = analysis.summary || '';
+      document.getElementById('aiResponse').textContent = analysis.autoResponse || '';
+      aiPreview?.classList.remove('hidden');
+    }
+
+    loadComplaints();
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = 'status error';
+  }
+}
+
+async function loadComplaints() {
+  try {
+    const params = new URLSearchParams();
+    if (filterCategory?.value) params.append('category', filterCategory.value);
+    if (filterStatus?.value) params.append('status', filterStatus.value);
+    if (searchLocation?.value.trim()) params.append('location', searchLocation.value.trim());
+
+    const url = params.toString() ? `/api/complaints?${params.toString()}` : '/api/complaints';
+    const data = await api(url);
+    allComplaints = data.complaints || [];
+    renderComplaints();
+  } catch (error) {
+    complaintsBody.innerHTML = `<tr><td colspan="8" class="no-data">Error loading complaints: ${error.message}</td></tr>`;
+  }
+}
+
+function renderComplaints() {
+  if (!allComplaints.length) {
+    complaintsBody.innerHTML = '<tr><td colspan="8" class="no-data">No complaints found</td></tr>';
+    return;
+  }
+
+  complaintsBody.innerHTML = allComplaints
+    .map((complaint) => {
+      const date = new Date(complaint.createdAt).toLocaleDateString();
+      const statusClass = complaint.status.toLowerCase().replace(/\s+/g, '-');
+      const priority = complaint.aiAnalysis?.priority || 'N/A';
+      const priorityClass = priority.toLowerCase();
+      const idShort = complaint._id.slice(0, 8);
+
+      return `
+        <tr>
+          <td>${idShort}</td>
+          <td>${complaint.title}</td>
+          <td>${complaint.category}</td>
+          <td>${complaint.location}</td>
+          <td><span class="status-badge ${statusClass}">${complaint.status}</span></td>
+          <td><span class="priority-badge ${priorityClass}">${priority}</span></td>
+          <td>${date}</td>
+          <td><button class="action-btn view-btn" type="button" onclick="viewComplaint('${complaint._id}')">View</button></td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function viewComplaint(id) {
+  const complaint = allComplaints.find((item) => item._id === id);
+  if (!complaint) return;
+
+  selectedComplaint = complaint;
+  document.getElementById('newStatus').value = complaint.status;
+  const editable = canEditComplaint(complaint);
+  statusUpdateForm?.classList.toggle('hidden', !editable);
+  updateStatusBtn.disabled = !editable;
+
+  const analysis = complaint.aiAnalysis || {};
+  complaintDetail.innerHTML = `
+    <div class="detail-row"><div class="detail-label">Complaint ID</div><div class="detail-value">${complaint._id}</div></div>
+    <div class="detail-row"><div class="detail-label">Title</div><div class="detail-value">${complaint.title}</div></div>
+    <div class="detail-row"><div class="detail-label">Description</div><div class="detail-value">${complaint.description}</div></div>
+    <div class="detail-row"><div class="detail-label">Name</div><div class="detail-value">${complaint.name}</div></div>
+    <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${complaint.email}</div></div>
+    <div class="detail-row"><div class="detail-label">Category</div><div class="detail-value">${complaint.category}</div></div>
+    <div class="detail-row"><div class="detail-label">Location</div><div class="detail-value">${complaint.location}</div></div>
+    <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value">${complaint.status}</div></div>
+    <div class="detail-row"><div class="detail-label">Filed Date</div><div class="detail-value">${new Date(complaint.createdAt).toLocaleString()}</div></div>
+    ${analysis.priority ? `
+      <div style="margin-top: 24px; padding-top: 24px; border-top: 2px solid var(--border);">
+        <h3 style="margin-bottom: 16px; color: var(--dark);">AI Analysis</h3>
+        <div class="detail-row"><div class="detail-label">Priority</div><div class="detail-value"><span class="priority-badge ${analysis.priority.toLowerCase()}">${analysis.priority}</span></div></div>
+        <div class="detail-row"><div class="detail-label">Recommended Department</div><div class="detail-value">${analysis.department || ''}</div></div>
+        <div class="detail-row"><div class="detail-label">Summary</div><div class="detail-value">${analysis.summary || ''}</div></div>
+        <div class="detail-row"><div class="detail-label">Auto Response</div><div class="detail-value">${analysis.autoResponse || ''}</div></div>
+      </div>
+    ` : ''}
+  `;
+
+  detailModal.classList.add('active');
+}
+
+async function updateComplaintStatus() {
+  if (!selectedComplaint) return;
+
+  const newStatus = document.getElementById('newStatus').value;
+  try {
+    await api(`/api/complaints/${selectedComplaint._id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: newStatus }),
+    });
+
+    selectedComplaint.status = newStatus;
+    detailModal.classList.remove('active');
+    loadComplaints();
+  } catch (error) {
+    alert(`Error updating status: ${error.message}`);
+  }
+}
+
+loginForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  login();
+});
+
+registerForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  register();
+});
+
+complaintForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitComplaint();
+});
+
+loginTabBtn?.addEventListener('click', () => setAuthTab('login'));
+registerTabBtn?.addEventListener('click', () => setAuthTab('register'));
+
+complaintBtn.addEventListener('click', () => {
+  complaintSection.classList.remove('hidden');
+  complaintSection.classList.add('active');
+  listSection.classList.add('hidden');
+  listSection.classList.remove('active');
+  aiPreview?.classList.add('hidden');
+});
+
+listBtn.addEventListener('click', () => {
+  complaintSection.classList.add('hidden');
+  complaintSection.classList.remove('active');
+  listSection.classList.remove('hidden');
+  listSection.classList.add('active');
+  loadComplaints();
+});
+
+logoutBtn.addEventListener('click', logout);
+closeModal.addEventListener('click', () => detailModal.classList.remove('active'));
+updateStatusBtn.addEventListener('click', updateComplaintStatus);
+detailModal.addEventListener('click', (event) => {
+  if (event.target === detailModal) {
+    detailModal.classList.remove('active');
+  }
+});
+
+filterCategory.addEventListener('change', loadComplaints);
+filterStatus.addEventListener('change', loadComplaints);
+searchLocation.addEventListener('input', () => setTimeout(loadComplaints, 300));
+
+globalThis.addEventListener('DOMContentLoaded', () => {
+  if (token && currentUser) {
+    showDashboard();
+    return;
+  }
+
+  showAuthPage();
+});

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Complaint Management System</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Auth Page -->
+    <div id="authPage" class="page">
+      <div class="auth-container">
+        <div class="auth-header">
+          <h1>🔧 Complaint Management System</h1>
+          <p>Report issues efficiently with AI-powered analysis</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="tab-btn active" data-tab="login">Login</button>
+          <button type="button" class="tab-btn" data-tab="register">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form">
+          <input type="email" id="loginEmail" placeholder="Email" required />
+          <input type="password" id="loginPassword" placeholder="Password" required />
+          <button type="submit" class="btn btn-primary">Login</button>
+          <p id="loginStatus" class="status"></p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="auth-form hidden">
+          <input type="text" id="registerName" placeholder="Full Name" required />
+          <input type="email" id="registerEmail" placeholder="Email" required />
+          <input type="password" id="registerPassword" placeholder="Password (min 6 chars)" required />
+          <button type="submit" class="btn btn-primary">Register</button>
+          <p id="registerStatus" class="status"></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page hidden">
+      <nav class="navbar">
+        <div class="nav-brand">📋 Complaint Portal</div>
+        <div class="nav-menu">
+          <button class="nav-btn" id="complaintBtn">File Complaint</button>
+          <button class="nav-btn" id="listBtn">View Complaints</button>
+          <div class="user-info">
+            <span id="userName">User</span>
+            <button class="nav-btn logout-btn" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- File Complaint Section -->
+      <section id="complaintSection" class="section hidden">
+        <div class="container">
+          <h2>File a New Complaint</h2>
+          <form id="complaintForm" class="complaint-form">
+            <div class="form-group">
+              <label for="complaintName">Name *</label>
+              <input type="text" id="complaintName" placeholder="Your name" required />
+            </div>
+            <div class="form-group">
+              <label for="complaintEmail">Email *</label>
+              <input type="email" id="complaintEmail" placeholder="Your email" required />
+            </div>
+            <div class="form-group">
+              <label for="complaintTitle">Complaint Title *</label>
+              <input type="text" id="complaintTitle" placeholder="Brief title" required />
+            </div>
+            <div class="form-group">
+              <label for="complaintDescription">Description *</label>
+              <textarea id="complaintDescription" placeholder="Detailed description" rows="5" required></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="complaintCategory">Category *</label>
+                <select id="complaintCategory" required>
+                  <option value="">Select a category</option>
+                  <option value="Water Supply">Water Supply</option>
+                  <option value="Electricity">Electricity</option>
+                  <option value="Road">Road</option>
+                  <option value="Sanitation">Sanitation</option>
+                  <option value="Traffic">Traffic</option>
+                  <option value="Safety">Safety</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="complaintLocation">Location *</label>
+                <input type="text" id="complaintLocation" placeholder="City/Area" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Complaint</button>
+            <p id="complaintStatus" class="status"></p>
+          </form>
+
+          <!-- AI Analysis Preview -->
+          <div id="aiPreview" class="ai-preview hidden">
+            <h3>AI Analysis</h3>
+            <div class="analysis-grid">
+              <div class="analysis-item">
+                <span class="label">Priority</span>
+                <span id="aiPriority" class="value"></span>
+              </div>
+              <div class="analysis-item">
+                <span class="label">Department</span>
+                <span id="aiDepartment" class="value"></span>
+              </div>
+              <div class="analysis-item">
+                <span class="label">Summary</span>
+                <span id="aiSummary" class="value"></span>
+              </div>
+              <div class="analysis-item">
+                <span class="label">Auto Response</span>
+                <span id="aiResponse" class="value"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View Complaints Section -->
+      <section id="listSection" class="section">
+        <div class="container">
+          <h2>All Complaints</h2>
+
+          <!-- Filters -->
+          <div class="filters">
+            <select id="filterCategory">
+              <option value="">All Categories</option>
+              <option value="Water Supply">Water Supply</option>
+              <option value="Electricity">Electricity</option>
+              <option value="Road">Road</option>
+              <option value="Sanitation">Sanitation</option>
+              <option value="Traffic">Traffic</option>
+              <option value="Safety">Safety</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <select id="filterStatus">
+              <option value="">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Under Review">Under Review</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+
+            <input type="text" id="searchLocation" placeholder="Search by location..." />
+          </div>
+
+          <!-- Complaints Table -->
+          <div class="table-container">
+            <table id="complaintsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="complaintsBody">
+                <tr>
+                  <td colspan="8" class="no-data">Loading complaints...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Complaint Detail Modal -->
+      <div id="detailModal" class="modal">
+        <div class="modal-content">
+          <span class="close-btn" id="closeModal">&times;</span>
+          <div id="complaintDetail"></div>
+
+          <!-- Update Status Form -->
+          <div id="statusUpdateForm" class="status-form">
+            <label for="newStatus">Update Status</label>
+            <select id="newStatus">
+              <option value="Pending">Pending</option>
+              <option value="Under Review">Under Review</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+            <button class="btn btn-primary" id="updateStatusBtn">Update</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/config.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
