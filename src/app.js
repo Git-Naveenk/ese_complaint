@@ -23,9 +23,11 @@ function createToken(user) {
     throw new Error('JWT_SECRET is not set');
   }
 
+  const subject = user._id?.toString?.() || user.id || user.sub;
+
   return jwt.sign(
     {
-      sub: user._id.toString(),
+      sub: subject,
       email: user.email,
       name: user.name,
       role: user.role || 'user',
@@ -74,6 +76,17 @@ function isOwnedByUser(complaint, user) {
   }
 
   return complaint?.userId?.toString() === user.sub || complaint?.email === user.email;
+}
+
+function applyComplaintAccessFilter(filter, user) {
+  if (isAdmin(user)) {
+    return filter;
+  }
+
+  return {
+    ...filter,
+    $or: [{ userId: user.sub }, { email: user.email }],
+  };
 }
 
 // Middleware
@@ -142,22 +155,36 @@ app.post('/api/auth/register', async (req, res, next) => {
 
 app.post('/api/auth/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, username } = req.body || {};
+    const identifier = String(username || email || '').trim().toLowerCase();
 
-    if (!email || !password) {
-      return res.status(400).json({ message: 'email and password are required' });
+    if (!identifier || !password) {
+      return res.status(400).json({ message: 'email/username and password are required' });
     }
 
-    await connectDatabase();
+    let user = null;
 
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
+    if (identifier === 'admin') {
+      if (password !== 'admin123') {
+        return res.status(401).json({ message: 'Invalid credentials' });
+      }
+
+      user = {
+        id: 'local-admin',
+        name: 'admin',
+        email: 'admin@local.app',
+        role: 'admin',
+      };
+    } else {
+      await connectDatabase();
+      user = await User.findOne({ email: identifier });
+    }
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const passwordMatches = await bcrypt.compare(String(password), user.passwordHash);
+    const passwordMatches = identifier === 'admin' || (await bcrypt.compare(String(password), user.passwordHash));
 
     if (!passwordMatches) {
       return res.status(401).json({ message: 'Invalid credentials' });
@@ -182,6 +209,17 @@ app.post('/api/auth/login', async (req, res, next) => {
 
 app.get('/api/auth/me', requireAuth, async (req, res, next) => {
   try {
+    if (isAdmin(req.user) && req.user.sub === 'local-admin') {
+      return res.status(200).json({
+        user: {
+          id: 'local-admin',
+          name: 'admin',
+          email: 'admin@local.app',
+          role: 'admin',
+        },
+      });
+    }
+
     await connectDatabase();
 
     const user = await User.findById(req.user.sub).lean();
@@ -264,10 +302,11 @@ app.get('/api/complaints', requireAuth, async (req, res, next) => {
 
     await connectDatabase();
 
-    const filter = {};
+    let filter = {};
     if (category) filter.category = category;
     if (location) filter.location = new RegExp(location, 'i');
     if (status) filter.status = status;
+    filter = applyComplaintAccessFilter(filter, req.user);
 
     const complaints = await Complaint.find(filter).sort({ createdAt: -1 }).lean();
 
@@ -291,7 +330,7 @@ app.get('/api/complaints/search', requireAuth, async (req, res, next) => {
 
     await connectDatabase();
 
-    const filter = { location: new RegExp(location, 'i') };
+    const filter = applyComplaintAccessFilter({ location: new RegExp(location, 'i') }, req.user);
 
     const complaints = await Complaint.find(filter)
       .sort({ createdAt: -1 })
@@ -316,6 +355,10 @@ app.get('/api/complaints/:id', requireAuth, async (req, res, next) => {
 
     if (!complaint) {
       return res.status(404).json({ message: 'Complaint not found' });
+    }
+
+    if (!isOwnedByUser(complaint, req.user)) {
+      return res.status(403).json({ message: 'You can only view your own complaints' });
     }
 
     return res.status(200).json(complaint);
@@ -346,8 +389,8 @@ app.put('/api/complaints/:id', requireAuth, async (req, res, next) => {
       return res.status(404).json({ message: 'Complaint not found' });
     }
 
-    if (!isOwnedByUser(complaint, req.user)) {
-      return res.status(403).json({ message: 'You can only update your own complaints' });
+    if (!isAdmin(req.user)) {
+      return res.status(403).json({ message: 'Only admin can update complaint status' });
     }
 
     complaint.status = status;

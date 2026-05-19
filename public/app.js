@@ -17,12 +17,19 @@ const logoutBtn = document.getElementById('logoutBtn');
 const closeModal = document.getElementById('closeModal');
 const updateStatusBtn = document.getElementById('updateStatusBtn');
 const statusUpdateForm = document.getElementById('statusUpdateForm');
+const summaryTotal = document.getElementById('summaryTotal');
+const summaryPending = document.getElementById('summaryPending');
+const summaryProgress = document.getElementById('summaryProgress');
+const summaryResolved = document.getElementById('summaryResolved');
 const userName = document.getElementById('userName');
 const loginTabBtn = document.querySelector('.tab-btn[data-tab="login"]');
 const registerTabBtn = document.querySelector('.tab-btn[data-tab="register"]');
+const adminLoginForm = document.getElementById('adminLoginForm');
+const adminLoginBtn = document.getElementById('adminLoginBtn');
 const aiPreview = document.getElementById('aiPreview');
 const appLoader = document.getElementById('appLoader');
 const apiBaseUrl = globalThis.__API_BASE_URL__ || '';
+const complaintStatuses = ['Pending', 'Under Review', 'In Progress', 'Resolved', 'Closed'];
 
 let token = localStorage.getItem('token') || '';
 let currentUser = null;
@@ -134,7 +141,8 @@ function showAuthPage() {
 function showDashboard() {
   authPage?.classList.add('hidden');
   dashboardPage?.classList.remove('hidden');
-  userName.textContent = currentUser?.name || 'User';
+  userName.textContent = currentUser?.role === 'admin' ? 'Admin' : currentUser?.name || 'User';
+  complaintBtn?.classList.toggle('hidden', currentUser?.role === 'admin');
   complaintSection?.classList.remove('active');
   complaintSection?.classList.add('hidden');
   listSection?.classList.add('active');
@@ -152,11 +160,33 @@ function showDashboard() {
     complaintEmail.readOnly = true;
   }
 
+  updateSummary([]);
   loadComplaints();
 }
 
 function canEditComplaint(complaint) {
-  return currentUser?.role === 'admin' || complaint?.userId === currentUser?.id || complaint?.email === currentUser?.email;
+  return currentUser?.role === 'admin';
+}
+
+function updateSummary(complaints) {
+  const counts = complaints.reduce(
+    (accumulator, complaint) => {
+      const status = complaint.status || 'Pending';
+      accumulator.total += 1;
+
+      if (status === 'Pending') accumulator.pending += 1;
+      if (status === 'In Progress' || status === 'Under Review') accumulator.progress += 1;
+      if (status === 'Resolved') accumulator.resolved += 1;
+
+      return accumulator;
+    },
+    { total: 0, pending: 0, progress: 0, resolved: 0 }
+  );
+
+  if (summaryTotal) summaryTotal.textContent = String(counts.total);
+  if (summaryPending) summaryPending.textContent = String(counts.pending);
+  if (summaryProgress) summaryProgress.textContent = String(counts.progress);
+  if (summaryResolved) summaryResolved.textContent = String(counts.resolved);
 }
 
 async function login() {
@@ -177,6 +207,32 @@ async function login() {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(currentUser));
     status.textContent = 'Login successful!';
+    status.className = 'status success';
+    showDashboard();
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = 'status error';
+  }
+}
+
+async function adminLogin() {
+  const username = document.getElementById('adminUsername').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  const status = document.getElementById('adminStatus');
+
+  try {
+    const data = await withLoader('Signing in as admin', () =>
+      api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      })
+    );
+
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    status.textContent = 'Admin login successful!';
     status.className = 'status success';
     showDashboard();
   } catch (error) {
@@ -268,9 +324,11 @@ async function loadComplaints() {
     const url = params.toString() ? `/api/complaints?${params.toString()}` : '/api/complaints';
     const data = await withLoader('Fetching complaints', () => api(url));
     allComplaints = data.complaints || [];
+    updateSummary(allComplaints);
     renderComplaints();
   } catch (error) {
     complaintsBody.innerHTML = `<tr><td colspan="8" class="no-data">Error loading complaints: ${error.message}</td></tr>`;
+    updateSummary([]);
   }
 }
 
@@ -287,6 +345,18 @@ function renderComplaints() {
       const priority = complaint.aiAnalysis?.priority || 'N/A';
       const priorityClass = priority.toLowerCase();
       const idShort = complaint._id.slice(0, 8);
+      const adminActions = currentUser?.role === 'admin'
+        ? `
+          <div class="admin-row-actions">
+            <select class="row-status-select" id="status-${complaint._id}" aria-label="Update complaint status">
+              ${complaintStatuses
+                .map((status) => `<option value="${status}" ${status === complaint.status ? 'selected' : ''}>${status}</option>`)
+                .join('')}
+            </select>
+            <button class="action-btn update-btn" type="button" onclick="updateComplaintStatusFromRow('${complaint._id}')">Update</button>
+          </div>
+        `
+        : '';
 
       return `
         <tr>
@@ -297,7 +367,12 @@ function renderComplaints() {
           <td><span class="status-badge ${statusClass}">${complaint.status}</span></td>
           <td><span class="priority-badge ${priorityClass}">${priority}</span></td>
           <td>${date}</td>
-          <td><button class="action-btn view-btn" type="button" onclick="viewComplaint('${complaint._id}')">View</button></td>
+          <td>
+            <div class="table-actions">
+              <button class="action-btn view-btn" type="button" onclick="viewComplaint('${complaint._id}')">View</button>
+              ${adminActions}
+            </div>
+          </td>
         </tr>
       `;
     })
@@ -359,6 +434,28 @@ async function updateComplaintStatus() {
   }
 }
 
+async function updateComplaintStatusFromRow(id) {
+  const complaint = allComplaints.find((item) => item._id === id);
+  const statusSelect = document.getElementById(`status-${id}`);
+
+  if (!complaint || !statusSelect) return;
+
+  try {
+    const data = await withLoader('Updating complaint status', () =>
+      api(`/api/complaints/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: statusSelect.value }),
+      })
+    );
+
+    complaint.status = data.complaint?.status || statusSelect.value;
+    renderComplaints();
+    updateSummary(allComplaints);
+  } catch (error) {
+    alert(`Error updating status: ${error.message}`);
+  }
+}
+
 loginForm.addEventListener('submit', (event) => {
   event.preventDefault();
   login();
@@ -376,6 +473,10 @@ complaintForm.addEventListener('submit', (event) => {
 
 loginTabBtn?.addEventListener('click', () => setAuthTab('login'));
 registerTabBtn?.addEventListener('click', () => setAuthTab('register'));
+adminLoginForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  adminLogin();
+});
 
 complaintBtn.addEventListener('click', () => {
   complaintSection.classList.remove('hidden');

@@ -32,7 +32,7 @@
     <div id="authPage" class="page">
       <div class="auth-container">
         <div class="auth-header">
-          <h1>🔧 Complaint Management System</h1>
+          <h1>Complaint Management System</h1>
           <p>Report issues efficiently with AI-powered analysis</p>
         </div>
 
@@ -57,13 +57,21 @@
           <button type="submit" class="btn btn-primary">Register</button>
           <p id="registerStatus" class="status"></p>
         </form>
+
+        <form id="adminLoginForm" class="admin-login-panel">
+          <span>Administrator access</span>
+          <input type="text" id="adminUsername" placeholder="Admin username" autocomplete="username" required />
+          <input type="password" id="adminPassword" placeholder="Admin password" autocomplete="current-password" required />
+          <button type="submit" class="admin-login-btn" id="adminLoginBtn">Admin Login</button>
+          <p id="adminStatus" class="status"></p>
+        </form>
       </div>
     </div>
 
     <!-- Dashboard Page -->
     <div id="dashboardPage" class="page hidden">
       <nav class="navbar">
-        <div class="nav-brand">📋 Complaint Portal</div>
+        <div class="nav-brand">Complaint Portal</div>
         <div class="nav-menu">
           <button class="nav-btn" id="complaintBtn">File Complaint</button>
           <button class="nav-btn" id="listBtn">View Complaints</button>
@@ -73,6 +81,29 @@
           </div>
         </div>
       </nav>
+
+      <section class="summary-strip" aria-label="Complaint summary">
+        <div class="summary-card accent">
+          <span class="summary-label">Total Complaints</span>
+          <strong id="summaryTotal">0</strong>
+          <span class="summary-copy">Live count from the dashboard</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">Pending</span>
+          <strong id="summaryPending">0</strong>
+          <span class="summary-copy">Awaiting action</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">In Progress</span>
+          <strong id="summaryProgress">0</strong>
+          <span class="summary-copy">Currently being handled</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">Resolved</span>
+          <strong id="summaryResolved">0</strong>
+          <span class="summary-copy">Closed out successfully</span>
+        </div>
+      </section>
 
       <!-- File Complaint Section -->
       <section id="complaintSection" class="section hidden">

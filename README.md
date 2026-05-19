@@ -1,155 +1,205 @@
 # AI-Based Smart Complaint Management System
 
-A MERN Stack application that allows users to register and track complaints online. The system uses Gemini AI APIs to classify complaint priority, recommend departments, and generate automated responses.
+A Node.js, Express, MongoDB, and vanilla JavaScript complaint management app. Users can register, file complaints, track their own complaint statuses, and receive AI-assisted complaint analysis. Admins can view all complaints and update statuses from the dashboard.
 
 ## Features
 
-- **User Authentication**: Secure signup and login with JWT tokens
-- **Complaint Registration**: Submit complaints with details like name, email, title, description, category, and location
-- **Complaint Tracking**: View all complaints with real-time status updates
-- **AI-Powered Analysis**: 
-  - Automatic priority detection (Low, Medium, High, Critical)
-  - Department recommendation based on complaint category
-  - Complaint summary generation
-  - Automated response messages
-- **Filtering & Search**: Filter complaints by category, status, or search by location
-- **Status Management**: Update complaint status through the system
-- **MongoDB Storage**: Persistent storage of all complaints and user data
+- **User Authentication**: Register and login with JWT-based sessions.
+- **Admin Login**: Dedicated admin form using username/password credentials.
+- **Complaint Registration**: Users can submit complaint title, description, category, location, name, and email.
+- **Role-Based Complaint Access**:
+  - Users see only their own complaints.
+  - Admins see all complaints.
+- **Admin Status Management**: Admins can update complaint status from the table action column or detail modal.
+- **Dashboard Summary Strip**: At-a-glance counts for total, pending, in-progress, and resolved complaints.
+- **AI-Powered Analysis**:
+  - Priority detection: Low, Medium, High, Critical
+  - Department recommendation
+  - Complaint summary
+  - Automated response text
+- **Filtering & Search**: Filter by category/status and search by location.
+- **Glassmorphism UI**: Beige glass design with animated background and responsive layout.
+- **MongoDB Storage**: Persistent users, complaints, statuses, and AI analysis.
 
 ## Tech Stack
 
-- **Frontend**: Vanilla JavaScript with responsive HTML/CSS
+- **Frontend**: HTML, CSS, vanilla JavaScript
 - **Backend**: Node.js + Express.js
-- **Database**: MongoDB (Atlas or Local)
+- **Database**: MongoDB Atlas or local MongoDB
 - **AI**: Google Gemini API
 - **Authentication**: JWT + bcryptjs
-- **Deployment**: Render
+- **Deployment**: Render-compatible Node service
 
-## Installation & Setup
+## Local Setup
 
 ### Prerequisites
 
 - Node.js >= 18
-- MongoDB Atlas account or local MongoDB
+- MongoDB connection string
 - Google Gemini API key
-- A JWT secret string
+- JWT secret
 
-### Local Development
+### Install
 
-1. Clone the repository and install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+```
 
-2. Create a `.env` file in the root directory:
-   ```env
-   PORT=10000
-   MONGODB_URI=your_mongodb_connection_string
-   GEMINI_API_KEY=your_gemini_api_key
-   GEMINI_MODEL=gemini-1.5-flash
-   CORS_ORIGIN=*
-   JWT_SECRET=your_secret_key
-   ```
+### Environment Variables
 
-3. Start the server:
-   ```bash
-   npm start
-   ```
+Create a `.env` file in the project root:
 
-4. Access the application at `http://localhost:10000`
+```env
+PORT=10000
+MONGODB_URI=your_mongodb_connection_string
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-1.5-flash-latest
+CORS_ORIGIN=*
+JWT_SECRET=your_secure_jwt_secret
+```
+
+Do not commit real secrets. If any keys are shared publicly, rotate them before deploying.
+
+### Run
+
+```bash
+npm start
+```
+
+Open:
+
+```text
+http://localhost:10000
+```
+
+For development with watch mode:
+
+```bash
+npm run dev
+```
+
+## Login Flows
+
+### User
+
+Use the **Register** tab to create a user, then login with email and password.
+
+Users can:
+
+- File new complaints
+- View their own complaints
+- See updated statuses after an admin changes them
+
+### Admin
+
+Use the **Administrator access** form on the login page.
+
+Default local credentials:
+
+```text
+username: admin
+password: admin123
+```
+
+Admins can:
+
+- View all complaints
+- Update complaint status from the Action column
+- Update complaint status from the complaint detail modal
+
+For production, replace the hardcoded local admin behavior with environment-backed credentials or a real seeded admin user in MongoDB.
 
 ## API Endpoints
 
 ### Authentication
-- `POST /api/auth/register` - Create a new user account
-- `POST /api/auth/login` - Sign in to an existing account
-- `GET /api/auth/me` - Get current authenticated user
-- `POST /api/auth/logout` - Logout user
+
+- `POST /api/auth/register` - Create a user account
+- `POST /api/auth/login` - Login user or admin
+- `GET /api/auth/me` - Get the authenticated user
+- `POST /api/auth/logout` - Logout
 
 ### Complaints
-- `POST /api/complaints` - Add a new complaint
-- `GET /api/complaints` - Get all complaints (with optional filters)
-- `GET /api/complaints/:id` - Get a specific complaint
-- `PUT /api/complaints/:id` - Update complaint status
-- `GET /api/complaints/search?location=<location>` - Search by location
-- `DELETE /api/complaints/:id` - Delete complaint (admin only)
+
+- `POST /api/complaints` - Create a complaint
+- `GET /api/complaints` - List complaints
+  - Admin: all complaints
+  - User: own complaints only
+  - Optional filters: `category`, `status`, `location`
+- `GET /api/complaints/:id` - Get one complaint if authorized
+- `PUT /api/complaints/:id` - Update complaint status, admin only
+- `GET /api/complaints/search?location=<location>` - Search complaints by location, scoped by role
+- `DELETE /api/complaints/:id` - Delete complaint, admin only
 
 ### AI Analysis
-- `POST /api/ai/analyze` - Analyze a complaint for priority, department, and response
 
-## Deployment on Render
+- `POST /api/ai/analyze` - Analyze complaint text for priority, department, summary, and response
 
-1. Push your code to GitHub
-2. Create a new Web Service on Render
-3. Connect your GitHub repository
-4. Set environment variables on Render:
-   - `MONGODB_URI` - Your MongoDB Atlas connection string
-   - `GEMINI_API_KEY` - Your Gemini API key
-   - `JWT_SECRET` - A secure random string
-   - `GEMINI_MODEL` - `gemini-1.5-flash`
-   - `CORS_ORIGIN` - Your frontend URL or `*`
+## Deployment Notes
 
-5. Set build command: `npm install`
-6. Set start command: `npm start`
-7. Deploy and access via the provided Render URL
+1. Push the project to GitHub.
+2. Create a Render Web Service.
+3. Set build command:
+
+```bash
+npm install
+```
+
+4. Set start command:
+
+```bash
+npm start
+```
+
+5. Add environment variables in Render:
+
+- `MONGODB_URI`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+- `JWT_SECRET`
+- `CORS_ORIGIN`
+
+If the frontend and backend are served from the same Express app, `public/config.js` can keep same-origin API calls. If the frontend is deployed separately, configure the frontend API base URL to point to the deployed backend.
+
+## Security Notes
+
+- Passwords are hashed with bcryptjs.
+- JWT tokens expire after 7 days.
+- Protected routes require bearer tokens.
+- Users are scoped to their own complaints.
+- Admin-only routes protect status updates and deletion.
+- Rotate exposed database/API/JWT secrets immediately.
+- Do not use `admin/admin123` as-is for a public production deployment.
 
 ## Folder Structure
 
+```text
+src/
+  config/
+    db.js
+  models/
+    User.js
+    Complaint.js
+  services/
+    aiAnalysis.js
+  app.js
+  server.js
+public/
+  index.html
+  styles.css
+  app.js
+  config.js
+package.json
+render.yaml
 ```
-/src
-  /config
-    - db.js (MongoDB connection)
-  /models
-    - User.js (User schema)
-    - Complaint.js (Complaint schema)
-  /services
-    - aiAnalysis.js (Gemini AI integration)
-  - app.js (Express app with all routes)
-  - server.js (Entry point)
-/public
-  - index.html (Frontend UI)
-  - styles.css (Styling)
-  - app.js (Frontend logic)
-.env (Environment variables)
-package.json (Dependencies)
-render.yaml (Render deployment config)
+
+## Verification
+
+Useful local checks:
+
+```bash
+node --check src/app.js
+node --check public/app.js
+npm run build
 ```
 
-## Test Cases
-
-### Complaint Registration
-- **Valid complaint**: Should be stored successfully in MongoDB
-- **Missing fields**: Should return validation error
-- **Invalid email**: Should return error message
-
-### Complaint Tracking
-- **Filter by category**: Should display matching complaints
-- **Search by location**: Should return location-based results
-- **Update status**: Should reflect updated status immediately
-
-### AI Analysis
-- Water Supply complaints → Suggests Water Department with High priority
-- Electricity issues → Suggests Electricity Board with High priority
-- Garbage complaints → Suggests Sanitation Department
-- Long descriptions → AI generates concise summary
-
-## Security
-
-- Passwords are hashed using bcryptjs (12 rounds)
-- JWT tokens expire after 7 days
-- Protected routes require valid authentication
-- Input validation on all endpoints
-- CORS configured for security
-- Admin-only routes for sensitive operations
-
-## Notes
-
-- AI analysis runs asynchronously and may take a few seconds
-- Complaints are indexed by location, category, and status for faster queries
-- All timestamps are stored in UTC
-- Frontend is served as static files from the Express backend
-
-## Support
-
-For issues or questions, please refer to the project documentation or contact the development team.
-
+The build script currently skips frontend bundling because the frontend is served as static files by Express.
