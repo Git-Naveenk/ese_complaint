@@ -1,1 +1,1 @@
-globalThis.__API_BASE_URL__ = globalThis.__API_BASE_URL__ || 'http://localhost:10000';
+globalThis.__API_BASE_URL__ = globalThis.__API_BASE_URL__ || 'https://ese-complaint.onrender.com';
