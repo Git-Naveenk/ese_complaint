@@ -21,12 +21,15 @@ const userName = document.getElementById('userName');
 const loginTabBtn = document.querySelector('.tab-btn[data-tab="login"]');
 const registerTabBtn = document.querySelector('.tab-btn[data-tab="register"]');
 const aiPreview = document.getElementById('aiPreview');
+const appLoader = document.getElementById('appLoader');
 const apiBaseUrl = globalThis.__API_BASE_URL__ || '';
 
 let token = localStorage.getItem('token') || '';
 let currentUser = null;
 let allComplaints = [];
 let selectedComplaint = null;
+let activeRequests = 0;
+let loaderTimer = null;
 
 function readStoredUser() {
   try {
@@ -39,8 +42,38 @@ function readStoredUser() {
 
 currentUser = readStoredUser();
 
+function showLoader() {
+  activeRequests += 1;
+
+  if (loaderTimer) {
+    return;
+  }
+
+  loaderTimer = setTimeout(() => {
+    appLoader?.classList.remove('hidden');
+    loaderTimer = null;
+  }, 120);
+}
+
+function hideLoader() {
+  activeRequests = Math.max(0, activeRequests - 1);
+
+  if (activeRequests > 0) {
+    return;
+  }
+
+  if (loaderTimer) {
+    clearTimeout(loaderTimer);
+    loaderTimer = null;
+  }
+
+  appLoader?.classList.add('hidden');
+}
+
 function api(path, options = {}) {
   const url = path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
+
+  showLoader();
 
   return fetch(url, {
     ...options,
@@ -55,6 +88,8 @@ function api(path, options = {}) {
       throw new Error(data.message || 'Request failed');
     }
     return data;
+  }).finally(() => {
+    hideLoader();
   });
 }
 
@@ -341,6 +376,8 @@ filterStatus.addEventListener('change', loadComplaints);
 searchLocation.addEventListener('input', () => setTimeout(loadComplaints, 300));
 
 globalThis.addEventListener('DOMContentLoaded', () => {
+  appLoader?.classList.add('hidden');
+
   if (token && currentUser) {
     showDashboard();
     return;
