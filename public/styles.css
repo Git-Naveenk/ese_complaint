@@ -1247,3 +1247,233 @@ textarea:focus {
     align-items: stretch;
   }
 }
+
+/* ===== Premium complaint-app overrides ===== */
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(124, 247, 212, 0.12), transparent 28%),
+    radial-gradient(circle at top right, rgba(127, 140, 255, 0.18), transparent 22%),
+    radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.12), transparent 24%),
+    linear-gradient(135deg, #040816 0%, #091425 45%, #040816 100%);
+  color: #eaf2ff;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(circle at center, black, transparent 82%);
+  opacity: 0.4;
+}
+
+.page {
+  min-height: 100vh;
+  padding: 28px 0 40px;
+}
+
+.auth-container,
+.navbar,
+.complaint-form,
+.ai-preview,
+.filters,
+.table-container,
+.modal-content {
+  background: rgba(10, 16, 30, 0.74) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 26px 90px rgba(0, 0, 0, 0.34) !important;
+  backdrop-filter: blur(22px) saturate(130%);
+}
+
+.auth-container {
+  max-width: 540px;
+  border-radius: 28px;
+  padding: 34px;
+}
+
+.auth-header h1,
+.section h2,
+.ai-preview h3,
+.nav-brand,
+.detail-value,
+.detail-label,
+.user-info span,
+.form-group label,
+.status-form label {
+  color: #f3f7ff;
+}
+
+.auth-header p,
+.nav-btn,
+.filters select,
+.filters input,
+.status,
+.analysis-item .label,
+.detail-label,
+.close-btn,
+.loader-copy p,
+.loader-kicker {
+  color: rgba(234, 242, 255, 0.72);
+}
+
+.auth-tabs,
+.user-info,
+.status-form,
+.form-group input,
+.form-group textarea,
+.form-group select,
+.filters select,
+.filters input,
+.status-form select,
+table,
+td,
+th,
+.detail-row {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.auth-form input,
+.complaint-form input,
+.complaint-form textarea,
+.complaint-form select,
+.filters select,
+.filters input,
+.status-form select {
+  background: rgba(4, 8, 20, 0.72) !important;
+  color: #eef4ff !important;
+}
+
+.auth-form input::placeholder,
+.complaint-form input::placeholder,
+.complaint-form textarea::placeholder,
+.filters input::placeholder {
+  color: rgba(234, 242, 255, 0.42);
+}
+
+.tab-btn,
+.nav-btn,
+.btn,
+.action-btn,
+.status-form button {
+  border-radius: 14px;
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(124, 247, 212, 0.2), rgba(127, 140, 255, 0.24));
+  color: #f8fffd;
+  border-bottom-color: #7cf7d4;
+}
+
+.btn-primary,
+.view-btn,
+.nav-btn:hover,
+.tab-btn:hover {
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.26);
+}
+
+.navbar {
+  padding: 18px 22px;
+  border-radius: 22px;
+  margin: 18px auto 26px;
+  width: min(1200px, calc(100% - 24px));
+}
+
+.nav-brand {
+  letter-spacing: 0.02em;
+}
+
+.container {
+  width: min(1200px, calc(100% - 24px));
+}
+
+.section h2 {
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  margin-bottom: 18px;
+}
+
+.complaint-form,
+.ai-preview,
+.filters,
+.table-container,
+.modal-content {
+  border-radius: 24px;
+}
+
+.complaint-form,
+.ai-preview {
+  padding: 28px;
+}
+
+.filters {
+  padding: 18px;
+}
+
+.filters select,
+.filters input {
+  border-radius: 14px;
+}
+
+table {
+  overflow: hidden;
+}
+
+th {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f3f7ff;
+}
+
+td {
+  color: rgba(234, 242, 255, 0.88);
+}
+
+tr:hover {
+  background: rgba(124, 247, 212, 0.05);
+}
+
+.status-badge,
+.priority-badge {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.modal {
+  background: rgba(3, 7, 18, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.modal-content {
+  width: min(92vw, 760px);
+}
+
+.close-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.loader-card {
+  transform: translateY(-2px);
+}
+
+@media (max-width: 640px) {
+  .auth-container,
+  .complaint-form,
+  .ai-preview,
+  .filters,
+  .modal-content {
+    border-radius: 20px;
+    padding: 20px;
+  }
+
+  .navbar {
+    border-radius: 20px;
+  }
+}
