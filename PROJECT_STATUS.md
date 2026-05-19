@@ -15,6 +15,9 @@ The complete MERN stack complaint management system is now **fully running and t
 - **AI Integration**: Gemini API enabled
 - **Command to start**: `npm start`
 
+
+]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
 ### Frontend
 - **Status**: ✅ Fully functional
 - **Type**: Vanilla JavaScript + HTML5 + CSS3
