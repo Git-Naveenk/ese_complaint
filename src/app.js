@@ -191,11 +191,12 @@ app.post('/api/auth/login', async (req, res, next) => {
     }
 
     const token = createToken(user);
+    const userId = user._id?.toString?.() || user.id || user.sub;
 
     return res.status(200).json({
       token,
       user: {
-        id: user._id,
+        id: userId,
         name: user.name,
         email: user.email,
         role: user.role,

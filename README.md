@@ -136,6 +136,8 @@ For production, replace the hardcoded local admin behavior with environment-back
 
 ## Deployment Notes
 
+### Render
+
 1. Push the project to GitHub.
 2. Create a Render Web Service.
 3. Set build command:
@@ -159,6 +161,25 @@ npm start
 - `CORS_ORIGIN`
 
 If the frontend and backend are served from the same Express app, `public/config.js` can keep same-origin API calls. If the frontend is deployed separately, configure the frontend API base URL to point to the deployed backend.
+
+### Vercel
+
+Vercel runs Node apps as serverless functions, so this project includes:
+
+- `api/index.js` - exports the Express app for Vercel
+- `vercel.json` - routes all requests through the Express app
+
+Set the same environment variables in the Vercel project dashboard:
+
+- `MONGODB_URI`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+- `JWT_SECRET`
+- `CORS_ORIGIN`
+
+Use the default Vercel install/build settings. The frontend is served from `public/` by the Express app, and API calls use same-origin URLs through `public/config.js`.
+
+If MongoDB works on Render but fails on Vercel, check MongoDB Atlas Network Access. Vercel uses dynamic outbound IPs, so Atlas must allow the Vercel connection source, often by allowing `0.0.0.0/0` for testing or using a production-safe networking approach.
 
 ## Security Notes
 
@@ -188,8 +209,11 @@ public/
   styles.css
   app.js
   config.js
+api/
+  index.js
 package.json
 render.yaml
+vercel.json
 ```
 
 ## Verification

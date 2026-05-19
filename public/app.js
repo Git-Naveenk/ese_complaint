@@ -115,7 +115,8 @@ function api(path, options = {}) {
   }).then(async (response) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.message || 'Request failed');
+      const message = data.message || `Request failed with status ${response.status}`;
+      throw new Error(message);
     }
     return data;
   }).finally(() => {
@@ -195,6 +196,9 @@ async function login() {
   const status = document.getElementById('loginStatus');
 
   try {
+    status.textContent = 'Signing in...';
+    status.className = 'status subtle';
+
     const data = await withLoader('Signing you in', () =>
       api('/api/auth/login', {
         method: 'POST',
@@ -210,7 +214,9 @@ async function login() {
     status.className = 'status success';
     showDashboard();
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = error.message === 'Invalid credentials'
+      ? 'Invalid email or password. Please check your login details.'
+      : error.message;
     status.className = 'status error';
   }
 }
@@ -221,6 +227,9 @@ async function adminLogin() {
   const status = document.getElementById('adminStatus');
 
   try {
+    status.textContent = 'Signing in...';
+    status.className = 'status subtle';
+
     const data = await withLoader('Signing in as admin', () =>
       api('/api/auth/login', {
         method: 'POST',
@@ -236,7 +245,9 @@ async function adminLogin() {
     status.className = 'status success';
     showDashboard();
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = error.message === 'Invalid credentials'
+      ? 'Invalid admin username or password.'
+      : error.message;
     status.className = 'status error';
   }
 }
